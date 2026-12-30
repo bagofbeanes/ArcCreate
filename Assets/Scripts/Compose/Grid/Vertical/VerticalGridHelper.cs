@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -132,6 +133,49 @@ namespace ArcCreate.Compose.Grid
             py = line1.Start.y + (r * by_ay);
 
             point = new Vector2(px, py);
+            return true;
+        }
+        
+        // Liang-Barsky line clipping algorithm
+        public static bool ClipLine(Vector2 start, Vector2 end, Vector2 bottomLeft, Vector2 topRight, out Vector2 clippedStart, out Vector2 clippedEnd)
+        {
+            float t0 = 0.0f, t1 = 1.0f;
+            Vector2 delta = end - start;
+            clippedStart = clippedEnd = Vector2.zero;
+            
+            bool edgeCheck(float p, float q, string name)
+            {
+                float r = q/p;
+                if (p == 0 && q < 0) return false;
+                else if (p < 0) {
+                    if (r > t1) return false;
+                    else if (r > t0) t0 = r;
+                }
+                else if (p > 0)
+                {
+                    if (r < t0) return false;
+                    else if (r < t1) t1 = r;
+                }
+                Debug.Log(string.Format("At {0} edge: t0 => {1}, t1 => {2}", name, t0, t1));
+                return true;
+            }
+            
+            if (!edgeCheck(-delta.x, -(bottomLeft.x - start.x), "left")) return false;
+            if (!edgeCheck(delta.x, topRight.x - start.x, "right")) return false;
+            if (!edgeCheck(-delta.y, -(bottomLeft.y - start.y), "bottom")) return false;
+            if (!edgeCheck(delta.y, topRight.y - start.y, "top")) return false;
+            
+            Vector2 startClip = new Vector2(
+                start.x + t0 * delta.x,
+                start.y + t0 * delta.y
+            );
+            Vector2 endClip = new Vector2(
+                start.x + t1 * delta.x,
+                start.y + t1 * delta.y
+            );
+            
+            clippedStart = startClip;
+            clippedEnd = endClip;
             return true;
         }
     }

@@ -44,7 +44,11 @@ namespace ArcCreate.Compose.Selection
         [SerializeField] private TimingGroupField groupField;
         [SerializeField] private Button selectArcButton;
         [SerializeField] private Button selectArcTapButton;
+        [SerializeField] private TMP_InputField gridReferenceIdField;
+        [SerializeField] private GameObject gridReferenceParent;
+        [SerializeField] private Button setOrRemoveGridReferenceButton;
 
+        [SerializeField] private TMP_Text setOrRemoveGridReferenceText;
         [SerializeField] private TMP_Text arcOrTraceIndicatorText;
         [SerializeField] private Image arcOrTraceIndicatorIcon;
         [SerializeField] private Sprite arcIcon;
@@ -102,11 +106,19 @@ namespace ArcCreate.Compose.Selection
             groupField.gameObject.SetActive(selected.Any(n => !(n is ArcTap)));
             selectArcButton.gameObject.SetActive(includeArctap);
             selectArcTapButton.gameObject.SetActive(true);
+            gridReferenceParent.gameObject.SetActive(includeArclike && selected.Count == 1);
 
             // help
             timingField.text = ExtractCommonProperty<Note, int>(n => n.Timing, out int timing) ? timing.ToString() : Mixed;
             startTimingField.text = ExtractCommonProperty<LongNote, int>(n => n.Timing, out int startTiming) ? startTiming.ToString() : Mixed;
             endTimingField.text = ExtractCommonProperty<LongNote, int>(n => n.EndTiming, out int endTiming) ? endTiming.ToString() : Mixed;
+
+            if (includeArclike) {
+                var lastArc = (Arc)selected.Last(n => n is Arc);
+                if (lastArc != null) {
+                    UpdateGridReferenceText(lastArc);
+                }
+            }
 
             if (includeTap && includeHold)
             {
@@ -217,6 +229,7 @@ namespace ArcCreate.Compose.Selection
             groupField.OnValueChanged += OnGroupField;
             selectArcButton.onClick.AddListener(OnSelectArcButton);
             selectArcTapButton.onClick.AddListener(OnSelectArcTapButton);
+            setOrRemoveGridReferenceButton.onClick.AddListener(OnAddOrRemoveGridReference);
             gameplayData.OnChartEdit += Rebuild;
         }
 
@@ -239,6 +252,7 @@ namespace ArcCreate.Compose.Selection
             groupField.OnValueChanged -= OnGroupField;
             selectArcButton.onClick.RemoveListener(OnSelectArcButton);
             selectArcTapButton.onClick.RemoveListener(OnSelectArcTapButton);
+            setOrRemoveGridReferenceButton.onClick.RemoveListener(OnAddOrRemoveGridReference);
             gameplayData.OnChartEdit -= Rebuild;
         }
 
@@ -800,6 +814,68 @@ namespace ArcCreate.Compose.Selection
             }
 
             Services.Selection.SetSelection(arctaps);
+        }
+        
+        private void OnChangeIdField()
+        {
+            
+        }
+        
+        private void OnAddOrRemoveGridReference()
+        {
+            int enteredId = int.Parse(gridReferenceIdField.text);
+            if (selected.Count == 1) {
+                Arc lastArc = (Arc)selected.Last(x => x is Arc);
+                if (lastArc != null) {
+                    var pair = Services.Grid.ReferenceArcs.FirstOrDefault(i => i.Value == lastArc);
+                    bool found = pair.Value != null;
+                    if (!found)
+                    {
+                        if (!Services.Grid.ReferenceArcs.ContainsKey(enteredId))
+                        {
+                            Services.Grid.ReferenceArcs.Add(enteredId, lastArc);
+                        }
+                        else
+                        {
+                            Services.Grid.ReferenceArcs[enteredId] = lastArc;
+                        }
+                    }
+                    else
+                    {
+                        Services.Grid.ReferenceArcs.Remove(pair.Key);
+                    }
+                    UpdateGridReferenceText(!found);
+                }
+            }
+        }
+        
+        private void UpdateGridReferenceText(bool isSet)
+        {
+            if (selected.Count == 1) {
+                setOrRemoveGridReferenceText.text = isSet ? 
+                    I18n.S("Compose.UI.Inspector.Actions.RemoveGridReference") : 
+                    I18n.S("Compose.UI.Inspector.Actions.SetGridReference");
+                gridReferenceIdField.gameObject.SetActive(!isSet);
+            }
+        }
+        
+        private void UpdateGridReferenceText(Arc arc)
+        {
+            UpdateGridReferenceText(Services.Grid.ReferenceArcs.ContainsValue(arc));
+        }
+        
+        private int? FindArcInGridReferences(Arc arc)
+        {
+            int? foundIdAt = null;
+            foreach (int id in Services.Grid.ReferenceArcs.Keys)
+            {
+                if (Services.Grid.ReferenceArcs[id] == arc)
+                {
+                    foundIdAt = id;
+                    break;
+                }
+            }
+            return foundIdAt;
         }
     }
 }

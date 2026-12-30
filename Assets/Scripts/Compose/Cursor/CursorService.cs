@@ -1,6 +1,9 @@
 using System;
+using System.Collections.Generic;
 using ArcCreate.Compose.Components;
+using ArcCreate.Compose.Grid;
 using ArcCreate.Compose.Navigation;
+using ArcCreate.Gameplay.Data;
 using ArcCreate.Utility.Extension;
 using Cysharp.Threading.Tasks;
 using UnityEngine;
@@ -88,6 +91,8 @@ namespace ArcCreate.Compose.Cursor
         {
             this.showVerticalAtTiming = showVerticalAtTiming;
             verticalPlane.gameObject.SetActive(true);
+            UpdateVerticalZPosition();
+            Services.Grid.UpdateVerticalGridSettings();
             var result = await RequestValue(
                 confirm: confirm,
                 cancel: cancel,
@@ -155,11 +160,15 @@ namespace ArcCreate.Compose.Cursor
                 isHittingVertical = RaycastToVerticalPlane(ray, out Vector3 verticalHit);
                 isHittingLane = isLaneCursorEnabled && isCursorHoveringOnTrack;
 
+                if (isVerticalActive)
+                {
+                    UpdateVerticalZPosition();
+                }
+
                 if (isCursorAboveViewport)
                 {
                     CheckScroll();
                 }
-
                 if (!isVerticalActive && isHittingLane)
                 {
                     AlignLaneCursor(laneHit);
@@ -176,11 +185,6 @@ namespace ArcCreate.Compose.Cursor
                 else
                 {
                     DisableVerticalCursor();
-                }
-
-                if (isVerticalActive)
-                {
-                    UpdateVerticalZPosition();
                 }
             }
         }

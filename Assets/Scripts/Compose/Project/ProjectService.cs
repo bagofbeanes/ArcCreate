@@ -6,6 +6,7 @@ using ArcCreate.Compose.Navigation;
 using ArcCreate.Compose.Popups;
 using ArcCreate.Data;
 using ArcCreate.Gameplay;
+using ArcCreate.Gameplay.Data;
 using ArcCreate.Utility;
 using ArcCreate.Utility.Extension;
 using TMPro;
@@ -562,6 +563,20 @@ namespace ArcCreate.Compose.Project
                         ButtonColor = ButtonColor.Default,
                     },
                 });
+        }
+        
+        public Color GetArcColor(Arc arc)
+        {
+            Color color;
+            if (Services.Project.CurrentChart.Colors == null)
+            {
+                color = Services.Gameplay.Skin.DefaultArcColors[arc.Color];
+            }
+            else
+            {
+                CurrentChart.Colors.Arc[arc.Color].ConvertHexToColor(out color);
+            }
+            return color;
         }
     }
 }

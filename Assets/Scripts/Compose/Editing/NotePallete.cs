@@ -6,6 +6,7 @@ using ArcCreate.Compose.History;
 using ArcCreate.Compose.Navigation;
 using ArcCreate.Gameplay.Data;
 using Cysharp.Threading.Tasks;
+using Google.MaterialDesign.Icons;
 using TMPro;
 using UnityEngine;
 using UnityEngine.EventSystems;
@@ -39,12 +40,19 @@ namespace ArcCreate.Compose.Editing
         [SerializeField] private Image arcImage;
 
         [Header("Tools")]
+        [SerializeField] private Color enabledColor;
+        [SerializeField] private Color disabledColor;
         [SerializeField] private Button toggleGridButton;
         [SerializeField] private TMP_Text toggleGridText;
         [SerializeField] private GameObject showGridIcon;
         [SerializeField] private GameObject hideGridIcon;
         [SerializeField] private Button measurerButton;
         [SerializeField] private Button rangeSelectButton;
+        [SerializeField] private Button relativeGridButton;
+        [SerializeField] private TMP_Text relativeGridText;
+        [SerializeField] private MaterialIcon relativeGridIcon;
+        [SerializeField] private MaterialIcon absoluteGridIcon;
+        [SerializeField] private Button selectReferencesButton;
 
         private bool creatingArc = true;
 
@@ -384,12 +392,17 @@ namespace ArcCreate.Compose.Editing
             toggleGridButton.onClick.AddListener(OnToggleGrid);
             measurerButton.onClick.AddListener(OnMeasurer);
             rangeSelectButton.onClick.AddListener(OnRangeSelect);
+            relativeGridButton.onClick.AddListener(OnToggleRelativeGrid);
+            selectReferencesButton.onClick.AddListener(OnSelectReferences);
+            Services.Grid.GridToggled += ToggleGrid;
+            Services.Grid.RelativeGridToggled += ToggleRelativeGrid;
             Values.CreateNoteMode.OnValueChange += UpdateModePalleteVisual;
             Values.CreateArcTypeMode.OnValueChange += UpdateArcTypeVisual;
             Values.CreateArcColorMode.OnValueChange += UpdateArcColorVisual;
 
             UpdateModePalleteVisual(Values.CreateNoteMode.Value);
             UpdateArcTypeVisual(Values.CreateArcTypeMode.Value);
+            UpdateButtonEnabledColor(Services.Grid.IsGridEnabled, relativeGridText, relativeGridIcon, absoluteGridIcon);
         }
 
         private void OnDestroy()
@@ -403,8 +416,12 @@ namespace ArcCreate.Compose.Editing
             toggleGridButton.onClick.RemoveListener(OnToggleGrid);
             measurerButton.onClick.RemoveListener(OnMeasurer);
             rangeSelectButton.onClick.RemoveListener(OnRangeSelect);
+            relativeGridButton.onClick.RemoveListener(OnToggleRelativeGrid);
+            selectReferencesButton.onClick.RemoveListener(OnSelectReferences);
             arcTypeSelector.OnTypeChanged -= OnArcTypeSelector;
             arcColorSelector.OnColorChanged -= OnArcColorSelector;
+            Services.Grid.GridToggled -= ToggleGrid;
+            Services.Grid.RelativeGridToggled -= ToggleRelativeGrid;
             Values.CreateNoteMode.OnValueChange -= UpdateModePalleteVisual;
             Values.CreateArcTypeMode.OnValueChange -= UpdateArcTypeVisual;
             Values.CreateArcColorMode.OnValueChange -= UpdateArcColorVisual;
@@ -504,12 +521,17 @@ namespace ArcCreate.Compose.Editing
 
         private void OnToggleGrid()
         {
-            Services.Grid.IsGridEnabled = !Services.Grid.IsGridEnabled;
+            Services.Grid.Toggle();
+        }
+
+        public void ToggleGrid()
+        {
             showGridIcon.SetActive(!Services.Grid.IsGridEnabled);
             hideGridIcon.SetActive(Services.Grid.IsGridEnabled);
             toggleGridText.text = I18n.S(Services.Grid.IsGridEnabled ?
                 "Compose.UI.Toolbox.Settings.HideGrid" :
                 "Compose.UI.Toolbox.Settings.ShowGrid");
+            UpdateButtonEnabledColor(Services.Grid.IsGridEnabled, relativeGridText, relativeGridIcon, absoluteGridIcon);
             EventSystem.current.SetSelectedGameObject(null);
         }
 
@@ -522,6 +544,38 @@ namespace ArcCreate.Compose.Editing
         private void OnRangeSelect()
         {
             Services.Navigation.StartAction("Selection.RangeSelect");
+            EventSystem.current.SetSelectedGameObject(null);
+        }
+        
+        private void UpdateButtonEnabledColor(bool toggle, TMP_Text text, params MaterialIcon[] icons)
+        {
+            var alignColor = toggle ? enabledColor : disabledColor;
+            text.color = alignColor;
+            foreach (var icon in icons)
+            {
+                icon.color = alignColor;
+            }
+        }
+        
+        private void OnToggleRelativeGrid()
+        {
+            Services.Grid.ToggleRelativeGrid();
+        }
+        
+        private void OnSelectReferences()
+        {
+            Services.Selection.SetSelection(Services.Grid.ReferenceArcs.Values);
+        }
+            
+        public void ToggleRelativeGrid()
+        {
+            bool isAligned = Services.Grid.IsRelativeGridEnabled;
+            relativeGridIcon.gameObject.SetActive(!isAligned);
+            absoluteGridIcon.gameObject.SetActive(isAligned);
+            relativeGridText.text = I18n.S(isAligned ?
+                "Compose.UI.Toolbox.Settings.ToggleAbsoluteGrid" :
+                "Compose.UI.Toolbox.Settings.ToggleRelativeGrid");
+            UpdateButtonEnabledColor(Services.Grid.IsGridEnabled, relativeGridText, relativeGridIcon, absoluteGridIcon);
             EventSystem.current.SetSelectedGameObject(null);
         }
 

@@ -306,6 +306,7 @@ Compose:
       Grid:
         Name: Grid
         Toggle: Toggle grid
+        ToggleRelativeGrid: Toggle relative grid
         ToggleSlot:
           Name: Grid
           Slot1: Slot 1
@@ -879,6 +880,10 @@ Compose:
         HideGrid: Hide grid
         Measure: Measure
         RangeSelect: Range select
+        ToggleRelativeGrid: Relative grid
+        ToggleAbsoluteGrid: Absolute grid
+      Reference:
+        SelectReferences: Select grid references
       Macros:
         Name: Macros
         GenerateEmmy: Generate EmmyLua
@@ -902,6 +907,8 @@ Compose:
       Actions:
         SelectArc: Select parent arc
         SelectArctap: Select sky notes
+        SetGridReference: Set as grid reference
+        RemoveGridReference: Remove grid reference
     Startup:
       Discord: Join our Discord
       Kofi: Support us on Ko-fi

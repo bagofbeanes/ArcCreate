@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using ArcCreate.Utility.Lua;
 using UnityEngine;
 
 namespace ArcCreate.Compose.Grid
@@ -14,9 +15,11 @@ namespace ArcCreate.Compose.Grid
         float IncrementX { get; }
 
         float IncrementY { get; }
-
+        
         List<Line> Lines { get; }
 
         List<Area> Areas { get; }
+        
+        Dictionary<int, List<Line>> GridReferenceLines { get; }
     }
 }

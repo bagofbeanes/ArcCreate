@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using ArcCreate.Gameplay;
+using ArcCreate.Utility.Lua;
 using UnityEngine;
 
 namespace ArcCreate.Compose.Grid
@@ -53,6 +54,8 @@ namespace ArcCreate.Compose.Grid
         }
 
         public List<Area> Areas => new List<Area>();
+        
+        public Dictionary<int, List<Line>> GridReferenceLines => new Dictionary<int, List<Line>>();
 
         public float IncrementX => VerticalGrid.DefaultIncrementX;
 

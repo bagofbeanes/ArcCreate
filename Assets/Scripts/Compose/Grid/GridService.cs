@@ -1,5 +1,9 @@
 using System;
+using System.Collections.Generic;
+using System.Linq;
+using ArcCreate.Compose.Editing;
 using ArcCreate.Compose.Navigation;
+using ArcCreate.Gameplay.Data;
 using ArcCreate.Utility.Parser;
 using Cysharp.Threading.Tasks;
 using TMPro;
@@ -21,18 +25,40 @@ namespace ArcCreate.Compose.Grid
         [SerializeField] private Toggle scaleGridToggle;
         [SerializeField] private TMP_InputField scriptField;
         private bool isGridEnabled;
+        private bool isAdaptiveGridEnabled;
+        
+        public event Action GridToggled;
+        public event Action RelativeGridToggled;
 
         public bool IsGridEnabled
         {
             get => isGridEnabled;
             set
             {
-                isGridEnabled = value;
+                if (isGridEnabled != value)
+                {
+                    isGridEnabled = value;
+                    GridToggled.Invoke();
+                }
                 timingGrid.SetGridEnabled(value);
                 verticalGrid.SetGridEnabled(value);
             }
         }
-
+        public bool IsRelativeGridEnabled
+        {
+            get => isAdaptiveGridEnabled; 
+            set
+            {
+                if (isAdaptiveGridEnabled != value)
+                {
+                    isAdaptiveGridEnabled = value;
+                    RelativeGridToggled.Invoke();
+                }
+            }
+        }
+        
+        public bool IsReferenceLocked { get; set; }
+        public Dictionary<int, Arc> ReferenceArcs { get; set; }
         private string DefaultGridScript => I18n.S("Compose.Grid.DefaultScript");
 
         public int MoveTimingBackward(int sourceTiming) => timingGrid.MoveTimingBackward(sourceTiming);
@@ -49,13 +75,26 @@ namespace ArcCreate.Compose.Grid
 
         public Vector2 SnapPointToGridIfEnabled(Vector2 point) => IsGridEnabled ? SnapPointToGrid(point) : point;
 
-        public Vector2 SnapPointToGrid(Vector2 point) => verticalGrid.SnapToVerticalGrid(point);
-
+        public Vector2 SnapPointToGrid(Vector2 point) => !IsRelativeGridEnabled ? verticalGrid.SnapToVerticalGridNormal(point) : verticalGrid.SnapToVerticalGridOffset(point);
+        
+        public Vector2 GetReferenceArcPosition(int id) => verticalGrid.GetReferenceArcPositionAtCursor(id);
+        
+        public int GetVerticalGridTiming() => verticalGrid.GetTiming();
+        
         [EditorAction("Toggle", false)]
         [RequireGameplayLoaded]
         public void Toggle()
         {
             IsGridEnabled = !IsGridEnabled;
+            IsReferenceLocked = IsGridEnabled && IsReferenceLocked;
+        }
+        
+        [EditorAction("ToggleRelativeGrid", false, "f")]
+        [RequireGameplayLoaded]
+        public void ToggleRelativeGrid()
+        {
+            IsRelativeGridEnabled = !IsRelativeGridEnabled;
+            IsReferenceLocked = IsRelativeGridEnabled && IsReferenceLocked;
         }
 
         [EditorAction("ToggleSlot", false, "g")]
@@ -154,7 +193,9 @@ namespace ArcCreate.Compose.Grid
                 vertical.SnapTolerance,
                 vertical.Lines,
                 vertical.Areas,
-                settings.ScaleGridToSkyInput.Value);
+                vertical.GridReferenceLines,
+                settings.ScaleGridToSkyInput.Value
+            );
             timingGrid.LoadGridSettings(
                 settings.FromLane.Value,
                 settings.ToLane.Value);
@@ -170,10 +211,28 @@ namespace ArcCreate.Compose.Grid
 
             canvasGroup.interactable = !settings.UseDefaultSettings.Value;
         }
+        
+        public void UpdateVerticalGridSettings()
+        {
+            GridSettings settings = GridSettings.GetSlot(Settings.GridSlot.Value);
+            IVerticalGridSettings vertical = settings.GetVerticalSettings(DefaultGridScript);
+            verticalGrid.LoadGridSettings(
+                vertical.ColliderArea,
+                vertical.PanelColor,
+                vertical.SnapTolerance,
+                vertical.Lines,
+                vertical.Areas,
+                vertical.GridReferenceLines,
+                settings.ScaleGridToSkyInput.Value
+            );
+        }
 
         private void Awake()
         {
             IsGridEnabled = false;
+            IsRelativeGridEnabled = false;
+            IsReferenceLocked = false;
+            ReferenceArcs = new Dictionary<int, Arc>();
             timingGrid.Setup();
             verticalGrid.Setup();
             GridSettings.Initialize();
@@ -186,6 +245,8 @@ namespace ArcCreate.Compose.Grid
 
             gridSlotDropdown.onValueChanged.AddListener(OnGridSlotDropdown);
             Settings.GridSlot.OnValueChanged.AddListener(OnSettingsGridSlot);
+            
+            RelativeGridToggled += UpdateVerticalGridSettings;
 
             LoadGridSlot(Settings.GridSlot.Value);
         }
@@ -197,6 +258,8 @@ namespace ArcCreate.Compose.Grid
             toLaneField.onEndEdit.RemoveListener(OnToLaneField);
             scaleGridToggle.onValueChanged.RemoveListener(OnScaleGridToggle);
             scriptField.onEndEdit.RemoveListener(OnScriptField);
+            
+            RelativeGridToggled -= UpdateVerticalGridSettings;
 
             gridSlotDropdown.onValueChanged.RemoveListener(OnGridSlotDropdown);
             Settings.GridSlot.OnValueChanged.RemoveListener(OnSettingsGridSlot);

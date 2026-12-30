@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using ArcCreate.Data;
+using ArcCreate.Gameplay.Data;
 using UnityEngine;
 
 namespace ArcCreate.Compose.Project
@@ -68,5 +69,10 @@ namespace ArcCreate.Compose.Project
         /// </summary>
         /// <param name="projectPath">Path to the project file.</param>
         void OpenProject(string projectPath);
+        
+        /// <summary>
+        /// Gets the color of the given arc.
+        /// </summary>
+        Color GetArcColor(Arc arc);
     }
 }

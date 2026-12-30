@@ -398,11 +398,17 @@ namespace ArcCreate.Compose.Editing
                 {
                     dragArcEnd.Add(arc);
                 }
+                
+                if (note is Arc arc1 && Services.Grid.ReferenceArcs.ContainsValue(arc1))
+                {
+                    Services.Grid.IsReferenceLocked = true;
+                }
             }
 
             if (dragArcStart.Count > 0 || dragArcEnd.Count > 0)
             {
                 await DragArcs(closestTiming, dragArcStart, dragArcEnd, confirm, cancel);
+                Services.Grid.IsReferenceLocked = false;
                 return;
             }
 
